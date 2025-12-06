@@ -1,0 +1,1070 @@
+<!doctype html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Safe Pulse - Heart Rate Monitor</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* ตั้งค่าฟอนต์หลักและพื้นหลัง */
+        body {
+            font-family: 'Inter', sans-serif; /* ใช้งานฟอนต์ Inter: สะอาดตา ทันสมัย และเหมาะกับ Minimalist Design */
+            /* Mint Green / Pastel Blue Gradient Theme - Youthful and Vibrant */
+            background: linear-gradient(135deg, #D6FAE9 0%, #99F6E4 50%, #BFE2FF 100%); 
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Glassmorphism Base Styles - Clean and Prominent */
+        .glass-card {
+            background-color: rgba(255, 255, 255, 0.75); /* Opacity 75% - Lighter glass */
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 15px 40px 0 rgba(0, 0, 0, 0.1); /* Softer Shadow */
+            border-radius: 2.5rem; /* โค้งมนมากขึ้น (Bubbly) */
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94); /* Smooth interaction */
+        }
+        
+        /* Header/Nav Card - Slightly more opaque */
+        .glass-header-card {
+            background-color: rgba(255, 255, 255, 0.95); /* Almost opaque for clarity */
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            border-radius: 1.5rem;
+        }
+
+        .glass-nav {
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border-top: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Container for Mobile-First Look */
+        #app-container {
+            width: 100%;
+            height: 100%;
+            max-width: 420px; 
+            max-height: 900px;
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.3);
+        }
+
+        /* View Transition Animation */
+        .view-transition {
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* Active Nav Button Indicator */
+        .nav-btn.active {
+            color: #06D6A0; /* Vibrant Mint Green */
+        }
+
+        .nav-btn.active svg {
+            fill: #06D6A0;
+            stroke: #06D6A0;
+            transform: scale(1.1);
+        }
+
+        /* Setting Button Style */
+        .setting-list-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 1rem;
+            border-radius: 1.5rem; /* Slightly softer corners */
+            background-color: rgba(255, 255, 255, 0.7);
+            border: 1px solid rgba(255, 255, 0.5);
+            transition: background-color 0.2s;
+        }
+        .setting-list-item:hover {
+            background-color: rgba(255, 255, 255, 0.9);
+        }
+
+        /* Gauge Indicator Transition */
+        #gauge-indicator {
+            transition: left 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94); /* Changed to LEFT for horizontal */
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-6 md:p-8">
+    <div id="app-container" class="rounded-[2rem] overflow-hidden flex flex-col">
+        <!-- Main Content Area -->
+        <main id="main-content" class="flex-1 overflow-y-auto p-4 md:p-6 relative">
+            
+            <!-- Views Container -->
+            <div id="views">
+                
+                <!-- 1. Home View -->
+                <section id="view-home" class="view-transition">
+                    <header class="flex justify-between items-center mb-4 pt-2">
+                        <!-- Left: Profile & Hello -->
+                        <div class="flex items-center space-x-3">
+                            <img src="https://placehold.co/40x40/99f6e4/052e16?text=U" alt="Profile" class="w-10 h-10 rounded-full shadow-lg border-2 border-white">
+                            <div class="text-sm font-bold text-gray-700" data-i18n="hello_user">Helo, Anna</div>
+                        </div>
+                        <!-- Right: Heart Icon (Only) -->
+                        <svg class="text-red-500 w-6 h-6" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                    </header>
+                    
+                    <!-- NEW: Prominent Clock and Range Status (Minimalist) -->
+                    <div class="flex justify-between space-x-3 mb-6">
+                        <!-- Minimalist Clock Card -->
+                        <div class="glass-header-card p-2 rounded-xl text-left shadow-md flex-1">
+                            <p class="text-xs font-medium text-gray-500" data-i18n="current_time_label">Current Time</p>
+                            <!-- Reduced size and softer color -->
+                            <p id="current-time" class="text-2xl font-bold text-gray-800 mt-1">10:30 AM</p> 
+                        </div>
+                        
+                        <!-- Minimalist Range Card (Uses color for status) -->
+                        <button data-nav="range" class="glass-header-card p-2 rounded-xl shadow-md flex-1 flex flex-col items-center justify-center hover:bg-white/90 active:scale-[0.98] transition-all">
+                            <p class="text-xs font-medium text-gray-500" data-i18n="current_range_label">Risk Range</p>
+                            <!-- Reduced size, color set dynamically in JS -->
+                            <span id="current-range-text" class="text-xl font-extrabold mt-1">Range 2</span> 
+                        </button>
+                    </div>
+
+                    <!-- Main Heart Rate Pop-up (Center) -->
+                    <div class="glass-card p-6 shadow-xl space-y-4">
+                        <div class="flex justify-between items-center">
+                            <h2 class="text-xl font-bold text-green-800" data-i18n="heart_rate_monitor">Heart Rate Monitor</h2>
+                            <!-- REMOVED: Small Range button previously here -->
+                        </div>
+                        
+                        <div class="flex items-end justify-between">
+                            <div class="relative">
+                                <!-- Brighter color for the main value -->
+                                <span id="heart-rate-value" class="text-7xl font-extrabold text-[#06D6A0]">72</span> 
+                                <span class="text-xl font-bold text-gray-600 ml-1" data-i18n="bpm">BPM</span>
+                            </div>
+                            <!-- Mock Chart Line -->
+                            <svg class="w-2/5 h-12 text-[#06D6A0]" viewBox="0 0 100 20">
+                                <polyline fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="0,15 10,5 20,15 30,10 40,18 50,2 60,10 70,15 80,10 90,12 100,8" />
+                            </svg>
+                        </div>
+                        <p id="heart-status-message" class="text-sm font-semibold text-green-600 border-t pt-3 border-white/50">Heart Rate Status: Normal</p>
+                    </div>
+
+                    <!-- Layout: News (Right Middle) and Suggestion Button (Right Lower) -->
+                    <div class="grid grid-cols-2 gap-4 mt-6">
+                        <!-- News Card (Right Middle) - Now a clickable button -->
+                        <button data-action="read-news" class="col-span-2 glass-card p-4 shadow-lg flex flex-col items-start hover:bg-white/90 active:scale-[0.98] transition-transform">
+                            <p class="text-sm font-semibold text-green-800 mb-2 flex items-center">
+                                <span class="text-xl mr-2">🗞️</span> <span data-i18n="health_news">Health News Feed</span>
+                            </p>
+                            <div id="news-content" class="text-xs text-gray-700 italic space-y-1 h-12 overflow-hidden text-left">
+                                <p>Mindful breathing lowers stress. Aim for 5 mins daily.</p>
+                                <p>Eat leafy greens, lean protein, and whole grains.</p>
+                                <p>Stay hydrated to keep your pulse steady.</p>
+                            </div>
+                        </button>
+
+                        <!-- Suggestion Button (Right Lower) -->
+                        <button data-nav="suggestion" class="col-span-2 glass-card p-4 flex flex-col items-start shadow-lg hover:bg-white/70 active:scale-[0.98] transition-transform">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-2xl">💡</span>
+                                <p class="text-lg font-bold text-green-800" data-i18n="suggestion_btn">คำแนะนำ (Suggestion)</p>
+                            </div>
+                            <p class="text-xs text-gray-600 mt-1" data-i18n="suggestion_desc">คำแนะนำสุขภาพเฉพาะคุณจาก AI</p>
+                        </button>
+                    </div>
+                    
+                </section>
+
+                <!-- 2. Call View -->
+                <section id="view-call" class="view-transition hidden">
+                    <h2 class="text-3xl font-extrabold text-green-900 mb-6" data-i18n-title="title_call">📞 Call</h2>
+                    
+                    <!-- Search Input -->
+                    <div class="glass-header-card flex items-center p-3 rounded-xl mb-6">
+                        <svg class="w-5 h-5 text-gray-500 mr-3" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <input type="text" placeholder="Search contacts..." class="bg-transparent w-full text-gray-700 placeholder-gray-500 focus:outline-none text-base">
+                    </div>
+
+                    <!-- Contact List -->
+                    <div id="contact-list" class="space-y-3">
+                        <!-- Contacts will be injected here by JS -->
+                    </div>
+                    
+                    <!-- Floating Action Button (FAB) -->
+                    <button id="add-contact-btn" class="fixed bottom-24 right-8 w-14 h-14 bg-[#06D6A0] rounded-full shadow-xl text-white flex items-center justify-center hover:bg-green-700 active:scale-[0.9] transition-transform z-10">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                    </button>
+                </section>
+
+                <!-- 3. Notification/History View -->
+                <section id="view-history" class="hidden view-transition">
+                    <h2 class="text-3xl font-extrabold text-green-900 mb-6 flex items-center space-x-3">
+                        <svg class="w-8 h-8" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                        <span data-i18n="title_history">การแจ้งเตือน (History)</span>
+                    </h2>
+                    
+                    <!-- Date Search Filter -->
+                    <div class="glass-header-card p-3 rounded-xl mb-6 flex items-center space-x-2">
+                        <svg class="w-5 h-5 text-green-600 mr-2" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"></path><path d="M16 2v4"></path><path d="M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"></path><path d="M3 10h18"></path><path d="M19 16l-2 2h4l-2 2"></path></svg>
+                        <input type="date" id="date-search" class="bg-white/50 border border-green-300 rounded-lg p-2 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-green-400 flex-1">
+                    </div>
+                    
+                    <!-- History Table/List -->
+                    <div id="history-list-container" class="glass-card p-4 shadow-lg h-[60vh] overflow-y-auto">
+                         <div class="flex justify-between font-bold text-xs text-gray-700 border-b-2 border-white/70 pb-2 mb-3 sticky top-0 bg-white/50 backdrop-blur-sm rounded-t-xl">
+                            <span class="w-1/4">Date</span>
+                            <span class="w-1/5 text-center">HR (BPM)</span>
+                            <span class="w-1/5 text-center">Time</span>
+                            <span class="w-1/4 text-right">Range</span>
+                        </div>
+                        <div id="history-list" class="space-y-3">
+                            <p class="text-center text-gray-500 mt-10 text-sm" data-i18n="history_loading">กำลังโหลดประวัติการวัดค่า...</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 4. Setting View -->
+                <section id="view-setting" class="hidden view-transition">
+                    <h2 class="text-3xl font-extrabold text-green-900 mb-6" data-i18n-title="title_setting">⚙️ Setting</h2>
+
+                    <!-- Profile Card -->
+                    <div class="glass-card p-4 mb-8 flex items-center space-x-4">
+                        <img src="https://placehold.co/60x60/99f6e4/052e16?text=U" alt="Profile" class="w-14 h-14 rounded-full shadow-lg border-2 border-white">
+                        <div>
+                            <p class="text-lg font-bold text-green-900">Anna Lee</p>
+                            <p class="text-sm text-gray-600">user.email@example.com</p>
+                        </div>
+                    </div>
+
+                    <!-- Settings List -->
+                    <div class="space-y-3">
+                        <!-- General -->
+                        <button class="setting-list-item" data-action="general">
+                            <div class="flex items-center space-x-4 text-green-800">
+                                <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.44l-.38.19a2 2 0 0 0-.91 1.34l-.12.5a2 2 0 0 0-.25 1.05v.44a2 2 0 0 0 2 2h.44l.19-.38a2 2 0 0 0 1.34-.91l.5-.12a2 2 0 0 0 1.05-.25v-.44a2 2 0 0 0-2-2Z"/><path d="M12 2v.44l.38.19a2 2 0 0 0 .91 1.34l.12.5a2 2 0 0 0 .25 1.05v.44a2 2 0 0 0 2 2h.44l.19-.38a2 2 0 0 0 1.34-.91l.5-.12a2 2 0 0 0 1.05-.25v-.44a2 2 0 0 0-2-2Z"/><path d="M12 12v.44l.38.19a2 2 0 0 0 .91 1.34l.5-.12a2 2 0 0 0 1.05-.25v-.44a2 2 0 0 0-2-2Z"/></svg>
+                                <span class="text-base font-medium" data-i18n="setting_general">General (ตั้งค่าทั่วไป)</span>
+                            </div>
+                            <svg class="w-5 h-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                        <!-- Data -->
+                        <button class="setting-list-item" data-action="data">
+                            <div class="flex items-center space-x-4 text-green-800">
+                                <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"></ellipse><path d="M3 5v14a9 3 0 0 0 18 0V5"></path><path d="M3 12a9 9 0 0 0 18 0"></path></svg>
+                                <span class="text-base font-medium" data-i18n="setting_data">Your data in Safe Pulse</span>
+                            </div>
+                             <svg class="w-5 h-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                        <!-- Language -->
+                        <button class="setting-list-item" data-action="language" id="language-btn">
+                            <div class="flex items-center space-x-4 text-green-800">
+                                <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h.01"></path><path d="M19 8h.01"></path><path d="M12 21a9 9 0 0 1-9-9c0-2.34 1-4.47 2.64-6A9 9 0 0 1 21 12a9 9 0 0 1-9 9z"></path></svg>
+                                <span class="text-base font-medium" data-i18n="setting_language">Language (ภาษา)</span>
+                            </div>
+                             <svg class="w-5 h-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                        <!-- Help -->
+                        <button class="setting-list-item" data-action="help">
+                            <div class="flex items-center space-x-4 text-green-800">
+                                <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                                <span class="text-base font-medium" data-i18n="setting_help">Help (ความช่วยเหลือ)</span>
+                            </div>
+                             <svg class="w-5 h-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                        <!-- About -->
+                        <button class="setting-list-item" data-action="about">
+                            <div class="flex items-center space-x-4 text-green-800">
+                                <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                                <span class="text-base font-medium" data-i18n="setting_about">About (เกี่ยวกับแอปพลิเคชัน)</span>
+                            </div>
+                             <svg class="w-5 h-5 text-gray-500" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                        </button>
+                        <!-- Log out - Red style -->
+                        <button id="logout-btn" class="setting-list-item justify-center bg-red-100/70 mt-4 text-red-600 border-red-200 hover:bg-red-100 active:scale-[0.99] transition-transform">
+                            <svg class="w-6 h-6 mr-3" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                            <span class="text-base font-medium" data-i18n="setting_logout">Log out (ออกจากระบบ)</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- 5. Suggestion View (AI-Generated) -->
+                <section id="view-suggestion" class="hidden view-transition">
+                    <h2 class="text-3xl font-extrabold text-green-900 mb-6 flex items-center space-x-3">
+                        <span class="text-3xl">✨</span> <span data-i18n="title_suggestion">Suggestion</span>
+                    </h2>
+
+                    <div id="suggestion-loading" class="text-center mt-10 hidden">
+                        <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500 mx-auto"></div>
+                        <p class="text-sm text-gray-500 mt-3" data-i18n="suggestion_loading">กำลังประมวลผลคำแนะนำเฉพาะบุคคล...</p>
+                    </div>
+                    
+                    <div id="suggestion-content" class="space-y-4">
+                        <!-- Sleep Health -->
+                        <div class="glass-card p-5">
+                            <h3 class="text-xl font-bold text-green-800 flex items-center space-x-2 mb-2">
+                                <span class="text-2xl">🌙</span> <span>1. Sleep Health</span>
+                            </h3>
+                            <p id="suggestion-sleep" class="text-sm text-gray-700">1. เข้านอนเวลาเดิมทุกวัน 2. จำกัดคาเฟอีนหลังบ่ายสอง 3. ทำให้ห้องมืดและเย็นที่สุด</p>
+                        </div>
+                        <!-- Dietary Health -->
+                        <div class="glass-card p-5">
+                            <h3 class="text-xl font-bold text-green-800 flex items-center space-x-2 mb-2">
+                                <span class="text-2xl">🥗</span> <span>2. Dietary Health</span>
+                            </h3>
+                            <p id="suggestion-dietary" class="text-sm text-gray-700">1. เพิ่มปลาที่มีไขมันดี (โอเมก้า 3) 2. ทานถั่วและธัญพืชเป็นประจำ 3. ลดการบริโภคโซเดียม</p>
+                        </div>
+                        <!-- Activity Health -->
+                        <div class="glass-card p-5">
+                            <h3 class="text-xl font-bold text-green-800 flex items-center space-x-2 mb-2">
+                                <span class="text-2xl">🏃‍♀️</span> <span>3. Activity Health</span>
+                            </h3>
+                            <p id="suggestion-activity" class="text-sm text-gray-700">1. ลองโยคะเบา ๆ 2. การเดินเร็ว 15 นาทีหลังอาหาร 3. ฝึกหายใจลึกๆ ทุก 2 ชั่วโมง</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 6. Range View (Gauge) -->
+                <section id="view-range" class="hidden view-transition">
+                    <h2 class="text-3xl font-extrabold text-green-900 mb-6 flex items-center space-x-3">
+                         <span class="text-3xl">⚠️</span> <span data-i18n="title_range">Range Status</span>
+                    </h2>
+                    <p class="text-sm text-gray-700 mb-8 text-center" data-i18n="range_desc">มาตรวัดระดับความเสี่ยงของชีพจร</p>
+
+                    <!-- Gauge Dashboard - HORIZONTAL SEGMENTED BAR (Minimalist) -->
+                    <div class="flex flex-col items-center glass-card p-6 mb-8">
+                        
+                        <!-- Top: BPM Labels (Min/Mid/Max) -->
+                        <div class="flex justify-between w-full px-1 text-sm font-semibold text-gray-600">
+                            <span class="text-green-800">50</span>
+                            <span>100</span>
+                            <span class="text-red-600">150</span>
+                        </div>
+
+                        <!-- Center: Horizontal Gauge Bar (Minimalist: h-4, no p-1) -->
+                        <div id="horizontal-gauge-container" class="relative w-full h-4 glass-header-card mt-2 rounded-full flex justify-start overflow-hidden">
+                            
+                            <!-- Background Bar (R1 is at the left) -->
+                            <div class="h-full w-1/5 bg-[#047857]"></div>        <!-- R1: Dark Green -->
+                            <div class="h-full w-1/5 bg-[#06D6A0]"></div>       <!-- R2: Mint -->
+                            <div class="h-full w-1/5 bg-[#FFD166]"></div>       <!-- R3: Yellow -->
+                            <div class="h-full w-1/5 bg-[#FF6B6B]"></div>        <!-- R4: Salmon -->
+                            <div class="h-full w-1/5 bg-[#C1121F]"></div>      <!-- R5: Red -->
+                            
+                            <!-- Indicator (Dot) - Minimalist: w-4 h-4, border-2, -mt-2 offset -->
+                            <div id="gauge-indicator" class="absolute top-1/2 -mt-2 w-4 h-4 rounded-full border-2 border-white shadow-xl bg-[#4B5563]" style="left: 0%;"></div>
+                        </div>
+
+                        <!-- Status Area - Adjusted font size for minimalism -->
+                        <p id="range-status" class="text-xl font-bold text-[#06D6A0] mt-6">Range 2: ปกติ (ยอดเยี่ยม)</p>
+                        <p id="range-hr-value" class="text-base text-gray-600">ชีพจรปัจจุบัน: 72 bpm</p>
+                    </div>
+
+                    <!-- GPS and Emergency Buttons - MINIMALIST DESIGN -->
+                    <div class="glass-card p-4 rounded-xl flex flex-col space-y-4 border-2 border-red-300/50">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-3xl text-red-500">🚨</span> 
+                                <span class="text-lg font-bold text-red-700" data-i18n-emergency-title="emergency_title">แจ้งเตือนฉุกเฉิน</span>
+                            </div>
+                             <span class="text-xs text-red-500 font-medium bg-red-100 px-3 py-1 rounded-full" data-i18n="emergency_auto_send">Range 5: Auto Send</span>
+                        </div>
+                        
+                        <!-- GPS Info Box (Minimal) -->
+                        <div id="gps-status" class="bg-gray-100/70 p-3 rounded-xl flex items-center space-x-2 text-sm text-gray-700">
+                            <!-- JS will inject the icon and localized status here -->
+                            <span class="font-medium text-gray-600">กำลังค้นหา GPS...</span>
+                        </div>
+                        
+                        <!-- Emergency Button -->
+                        <button id="send-location-btn" class="bg-red-600 text-white font-bold py-3 rounded-xl shadow-lg hover:bg-red-700 active:scale-[0.98] transition-transform" data-i18n="send_sos">
+                            ส่งตำแหน่งฉุกเฉิน (SOS)
+                        </button>
+                    </div>
+                </section>
+            </div>
+            <!-- Message Modal Placeholder -->
+            <div id="message-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+                <div class="glass-header-card p-6 rounded-2xl w-full max-w-sm text-center">
+                    <p id="modal-title" class="text-xl font-bold text-green-800 mb-3" data-i18n-modal-title>แจ้งเตือน</p>
+                    <p id="modal-body" class="text-sm text-gray-700 mb-5">ข้อความ</p>
+                    <button onclick="closeModal()" class="bg-green-600 text-white font-bold py-2 px-4 rounded-xl hover:bg-green-700 transition-colors" data-i18n="modal_ok">ตกลง</button>
+                </div>
+            </div>
+            
+            <!-- News Reader Modal Placeholder (New) -->
+            <div id="news-reader-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+                <div class="glass-header-card p-6 rounded-2xl w-full max-w-sm h-5/6 overflow-y-auto">
+                    <h3 id="news-modal-title" class="text-2xl font-extrabold text-green-800 mb-4 text-center">Health News Feed</h3>
+                    <div id="news-modal-content" class="text-sm text-gray-700 space-y-6">
+                        <!-- Full news articles will be inserted here by JS -->
+                    </div>
+                    <button onclick="closeNewsModal()" class="w-full mt-6 bg-green-600 text-white font-bold py-2 px-4 rounded-xl hover:bg-green-700 transition-colors" data-i18n="modal_ok">ตกลง</button>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Bottom Navigation (Footer) -->
+        <nav class="glass-nav p-3 sticky bottom-0 z-10">
+            <div class="flex justify-around">
+                <!-- Home -->
+                <button data-nav="home" class="nav-btn active flex flex-col items-center py-1 text-gray-500 active:scale-[0.95] transition-transform">
+                    <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+                    <span class="text-xs" data-i18n="nav_home">Home</span>
+                </button>
+                <!-- Call -->
+                <button data-nav="call" class="nav-btn flex flex-col items-center py-1 text-gray-500 active:scale-[0.95] transition-transform">
+                    <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 3.08 2h3a2 2 0 0 1 2 1.72 17.65 17.65 0 0 0 .16 2.5a2 2 0 0 1-1.48 2.3 15.6 15.6 0 0 0 4.25 4.25 2 2 0 0 1 2.3-1.48 17.65 17.65 0 0 0 2.5.16 2 2 0 0 1 1.72 2z"></path></svg>
+                    <span class="text-xs" data-i18n="nav_call">Call</span>
+                </button>
+                <!-- History -->
+                <button data-nav="history" class="nav-btn flex flex-col items-center py-1 text-gray-500 active:scale-[0.95] transition-transform">
+                    <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                    <span class="text-xs" data-i18n="nav_history">แจ้งเตือน</span>
+                </button>
+                <!-- Setting -->
+                <button data-nav="setting" class="nav-btn flex flex-col items-center py-1 text-gray-500 active:scale-[0.95] transition-transform">
+                    <svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.44l-.38.19a2 2 0 0 0-.91 1.34l-.12.5a2 2 0 0 0-.25 1.05v.44a2 2 0 0 0 2 2h.44l.19-.38a2 2 0 0 0 1.34-.91l.5-.12a2 2 0 0 0 1.05-.25v-.44a2 2 0 0 0-2-2z"></path><path d="M12 2v.44l.38.19a2 2 0 0 0 .91 1.34l.12.5a2 2 0 0 0 .25 1.05v.44a2 2 0 0 0 2 2h.44l.19-.38a2 2 0 0 0 1.34-.91l.5-.12a2 2 0 0 0 1.05-.25v-.44a2 2 0 0 0-2-2z"></path><path d="M12 12v.44l.38.19a2 2 0 0 0 .91 1.34l.5-.12a2 2 0 0 0 1.05-.25v-.44a2 2 0 0 0-2-2z"></path></svg>
+                    <span class="text-xs" data-i18n="nav_setting">Setting</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <script>
+        // --- 1. Global State and Utilities ---
+        let currentView = 'home';
+        let currentHeartRate = 72; // Starting mock rate to match initial state
+        let isEmergency = false;
+        let currentLang = 'th'; // Default language
+
+        // --- Translation Data ---
+        const HEART_RATE_RANGES = [
+            // R1: Dark Green (Lowest/Slowest)
+            { min: 50, max: 60, range: 1, color: '#047857', status_th: 'Range 1: ช้ามาก (ควรปรึกษาแพทย์)', status_en: 'Range 1: Very Slow (Consult Doctor)', status_ms: 'Julat 1: Sangat Perlahan (Rujuk Doktor)' },
+            // R2: Vibrant Mint Green (Normal/Optimal)
+            { min: 61, max: 80, range: 2, color: '#06D6A0', status_th: 'Range 2: ปกติ (ยอดเยี่ยม)', status_en: 'Range 2: Normal (Excellent)', status_ms: 'Julat 2: Normal (Cemerlang)' },
+            // R3: Pastel Yellow/Orange (Caution)
+            { min: 81, max: 100, range: 3, color: '#FFD166', status_th: 'Range 3: ปกติถึงเร็วเล็กน้อย', status_en: 'Range 3: Slightly Fast/Caution', status_ms: 'Julat 3: Agak Cepat/Berhati-hati' },
+            // R4: Vibrant Salmon/Orange (Warning)
+            { min: 101, max: 120, range: 4, color: '#FF6B6B', status_th: 'Range 4: เร็ว/เตือน (พักผ่อน)', status_en: 'Range 4: Fast/Warning (Rest)', status_ms: 'Julat 4: Cepat/Amaran (Rehat)' },
+            // R5: Deep Crimson Red (Critical)
+            { min: 121, max: 150, range: 5, color: '#C1121F', status_th: 'Range 5: ฉุกเฉิน (แจ้งทันที)', status_en: 'Range 5: Emergency (Alert Now)', status_ms: 'Julat 5: Kecemasan (Maklum Segera)' }
+        ];
+
+        const translations = {
+            'th': {
+                'hello_user': 'สวัสดี, Anna', 'heart_rate_monitor': 'เครื่องวัดชีพจร', 'range_btn': 'Range', 'bpm': 'BPM',
+                'status_normal': 'สถานะชีพจร: ปกติ', 'health_news': 'ข่าวสุขภาพ', 'suggestion_btn': 'คำแนะนำ',
+                'suggestion_desc': 'คำแนะนำสุขภาพเฉพาะคุณจาก AI', 'nav_home': 'Home', 'nav_call': 'Call',
+                'nav_history': 'แจ้งเตือน', 'nav_setting': 'Setting', 'title_call': '📞 Call',
+                'title_history': 'การแจ้งเตือน (History)', 'title_range': 'Range Status', 'title_setting': '⚙️ Setting',
+                'title_suggestion': 'Suggestion', 'setting_general': 'ตั้งค่าทั่วไป', 'setting_data': 'ข้อมูลของคุณใน Safe Pulse',
+                'setting_language': 'ภาษา (Language)', 'setting_help': 'ความช่วยเหลือ', 'setting_about': 'เกี่ยวกับแอปพลิเคชัน',
+                'setting_logout': 'ออกจากระบบ', 'range_desc': 'มาตรวัดระดับความเสี่ยงของชีพจร', 'range_current_hr': 'ชีพจรปัจจุบัน: ',
+                'emergency_title': 'แจ้งเตือนฉุกเฉิน', 'emergency_auto_send': 'Range 5: Auto Send', 'gps_searching': 'กำลังค้นหา GPS...',
+                'send_sos': 'ส่งตำแหน่งฉุกเฉิน (SOS)', 'modal_alert': 'แจ้งเตือน', 'modal_ok': 'ตกลง', 'modal_setting_action': 'กำลังดำเนินการตั้งค่า: ',
+                'modal_logout_success': 'คุณได้ออกจากระบบ Safe Pulse แล้ว (จำลอง)', 'lang_th': 'ไทย', 'lang_en': 'English', 'lang_ms': 'Malay',
+                'lang_modal_title': 'เลือกภาษา', 'history_loading': 'กำลังโหลดประวัติการวัดค่า...', 'gps_error_perm': 'ไม่สามารถเข้าถึง GPS: โปรดเปิดการอนุญาต',
+                'gps_error_notsup': 'ไม่รองรับ: เบราว์เซอร์นี้ไม่รองรับ Geolocation.', 'auto_emergency': 'อัตโนมัติ (ฉุกเฉิน)', 'manual_send': 'ด้วยตนเอง',
+                'send_success_msg': 'ส่งตำแหน่ง', 'to_contacts': 'ให้', 'contacts_count': 'รายชื่อแล้ว', 'send_fail_msg': 'ไม่สามารถส่งตำแหน่งได้:',
+                'check_gps_perm': 'โปรดตรวจสอบการอนุญาต GPS', 'send_success_title': '✅ ส่งสัญญาณความช่วยเหลือสำเร็จ', 'send_fail_title': '❌ ส่งสัญญาณความช่วยเหลือไม่สำเร็จ',
+                'current_time_label': 'เวลาปัจจุบัน', 
+                'current_range_label': 'ระดับความเสี่ยง',
+                'emergency_action': 'โปรดนั่งพักผ่อนและเตรียมพร้อมสำหรับการส่งสัญญาณฉุกเฉินไปยังคนใกล้ชิด!'
+            },
+            'en': {
+                'hello_user': 'Hello, Anna', 'heart_rate_monitor': 'Heart Rate Monitor', 'range_btn': 'Range', 'bpm': 'BPM',
+                'status_normal': 'Heart Rate Status: Normal', 'health_news': 'Health News Feed', 'suggestion_btn': 'Suggestion',
+                'suggestion_desc': 'Personalized health advice from AI', 'nav_home': 'Home', 'nav_call': 'Call',
+                'nav_history': 'History', 'nav_setting': 'Setting', 'title_call': '📞 Call',
+                'title_history': 'Notifications (History)', 'title_range': 'Range Status', 'title_setting': '⚙️ Setting',
+                'title_suggestion': 'Suggestion', 'setting_general': 'General Settings', 'setting_data': 'Your data in Safe Pulse',
+                'setting_language': 'Language', 'setting_help': 'Help', 'setting_about': 'About Application',
+                'setting_logout': 'Log out', 'range_desc': 'Heart Rate Risk Level Gauge', 'range_current_hr': 'Current Heart Rate: ',
+                'emergency_title': 'Emergency Alert', 'emergency_auto_send': 'Range 5: Auto Send', 'gps_searching': 'Searching GPS...',
+                'send_sos': 'Send Emergency Location (SOS)', 'modal_alert': 'Alert', 'modal_ok': 'OK', 'modal_setting_action': 'Processing setting: ',
+                'modal_logout_success': 'You have successfully logged out (Mock)', 'lang_th': 'Thai', 'lang_en': 'English', 'lang_ms': 'Malay',
+                'lang_modal_title': 'Select Language', 'history_loading': 'Loading history data...', 'gps_error_perm': 'Cannot access GPS: Please enable permissions.',
+                'gps_error_notsup': 'Not Supported: This browser does not support Geolocation.', 'auto_emergency': 'Automatic (Emergency)', 'manual_send': 'Manual',
+                'send_success_msg': 'Location sent:', 'to_contacts': 'to', 'contacts_count': 'contacts', 'send_fail_msg': 'Cannot send location:',
+                'check_gps_perm': 'Please check GPS permissions', 'send_success_title': '✅ Help Signal Sent Successfully', 'send_fail_title': '❌ Failed to Send Help Signal',
+                'current_time_label': 'Current Time', 
+                'current_range_label': 'Risk Range',
+                'emergency_action': 'Please sit down and prepare for sending an emergency signal to loved ones!'
+            },
+            'ms': {
+                'hello_user': 'Hello, Anna', 'heart_rate_monitor': 'Monitor Kadar Jantung', 'range_btn': 'Julat', 'bpm': 'BPM',
+                'status_normal': 'Status Kadar Jantung: Normal', 'health_news': 'Berita Kesihatan', 'suggestion_btn': 'Cadangan',
+                'suggestion_desc': 'Nasihat kesihatan peribadi daripada AI', 'nav_home': 'Utama', 'nav_call': 'Panggilan',
+                'nav_history': 'Pemberitahuan', 'nav_setting': 'Tetapan', 'title_call': '📞 Panggilan',
+                'title_history': 'Pemberitahuan (Sejarah)', 'title_range': 'Status Julat', 'title_setting': '⚙️ Tetapan',
+                'title_suggestion': 'Cadangan', 'setting_general': 'Tetapan Umum', 'setting_data': 'Data anda dalam Safe Pulse',
+                'setting_language': 'Bahasa', 'setting_help': 'Bantuan', 'setting_about': 'Mengenai Aplikasi',
+                'setting_logout': 'Log keluar', 'range_desc': 'Pengukur Tahap Risiko Kadar Jantung', 'range_current_hr': 'Kadar Jantung Semasa: ',
+                'emergency_title': 'Amaran Kecemasan', 'emergency_auto_send': 'Julat 5: Hantar Auto', 'gps_searching': 'Mencari GPS...',
+                'send_sos': 'Hantar Lokasi Kecemasan (SOS)', 'modal_alert': 'Amaran', 'modal_ok': 'OK', 'modal_setting_action': 'Memproses tetapan: ',
+                'modal_logout_success': 'Anda telah berjaya log keluar (Mock)', 'lang_th': 'Thai', 'lang_en': 'English', 'lang_ms': 'Malay',
+                'lang_modal_title': 'Pilih Bahasa', 'history_loading': 'Memuatkan data sejarah...', 'gps_error_perm': 'Tidak boleh akses GPS: Sila benarkan kebenaran.',
+                'gps_error_notsup': 'Tidak Disokong: Pelayar ini tidak menyokong Geolocation.', 'auto_emergency': 'Automatik (Kecemasan)', 'manual_send': 'Manual',
+                'send_success_msg': 'Lokasi dihantar:', 'to_contacts': 'kepada', 'contacts_count': 'kenalan', 'send_fail_msg': 'Tidak boleh menghantar lokasi:',
+                'check_gps_perm': 'Sila semak kebenasan GPS', 'send_success_title': '✅ Isyarat Bantuan Berjaya Dihantar', 'send_fail_title': '❌ Gagal Menghantar Isyarat Bantuan',
+                'current_time_label': 'Waktu Semasa', 
+                'current_range_label': 'Julat Risiko',
+                'emergency_action': 'Sila duduk dan bersedia untuk menghantar isyarat kecemasan kepada orang tersayang!'
+            }
+        };
+
+        const fullNewsData = {
+            'th': [
+                { title: 'เทคนิคการหายใจเพื่อลดความเครียด', content: 'การฝึกหายใจอย่างมีสติเป็นวิธีที่ง่ายและมีประสิทธิภาพในการลดระดับคอร์ติซอล (ฮอร์โมนความเครียด) ในร่างกาย ลองหายใจเข้าลึกๆ ทางจมูก นับ 4, กลั้นหายใจ นับ 4, และหายใจออกช้าๆ ทางปาก นับ 6 ทำซ้ำ 5 นาทีทุกวันเพื่อปรับสมดุลของระบบประสาทอัตโนมัติของคุณ การทำเช่นนี้เป็นประจำช่วยลดความดันโลหิตและทำให้ชีพจรเต้นช้าลงสู่ระดับปกติ' },
+                { title: 'สุดยอดอาหารบำรุงหัวใจ 3 ชนิด', content: '1. ปลาที่มีไขมันดี (เช่น ปลาแซลมอน): อุดมไปด้วยโอเมก้า 3 ช่วยลดการอักเสบและลดความเสี่ยงของโรคหัวใจ 2. ถั่วและธัญพืชเต็มเมล็ด: ให้ไฟเบอร์สูง ช่วยควบคุมระดับคอเลสเตอรอล 3. ผักใบเขียว: เช่น ผักโขมและคะน้า มีวิตามิน K และไนเตรท ซึ่งช่วยในการทำงานของหลอดเลือด' },
+                { title: 'ความสำคัญของการดื่มน้ำต่อชีพจร', content: 'ภาวะขาดน้ำเล็กน้อยก็สามารถทำให้หัวใจทำงานหนักขึ้นได้ เนื่องจากปริมาณเลือดจะลดลง ทำให้หัวใจต้องเต้นเร็วขึ้นเพื่อสูบฉีดเลือดที่ข้นขึ้นไปเลี้ยงร่างกาย การดื่มน้ำให้เพียงพอ (ประมาณ 8 แก้วต่อวัน) ช่วยรักษาความสมดุลของเกลือแร่ในร่างกาย และทำให้การเต้นของชีพจรคงที่อยู่ในช่วงที่เหมาะสม' }
+            ],
+            'en': [
+                { title: 'Breathing Techniques for Stress Reduction', content: 'Mindful breathing is a simple yet powerful technique to lower cortisol levels. Try breathing in deeply through your nose for a count of 4, holding for 4, and slowly exhaling through your mouth for 6. Repeating this for 5 minutes daily helps balance your autonomic nervous system, lowers blood pressure, and keeps your heart rate steady.' },
+                { title: 'Top 3 Heart-Healthy Foods', content: '1. Fatty Fish (e.g., Salmon): Rich in Omega-3s, which reduce inflammation and heart disease risk. 2. Nuts and Whole Grains: High in fiber, aiding cholesterol control. 3. Leafy Greens: Like spinach and kale, they contain Vitamin K and nitrates that support vascular function.' },
+                { title: 'The Crucial Role of Hydration on Pulse', content: 'Even mild dehydration can make your heart work harder. Reduced blood volume causes the heart to beat faster to pump thicker blood throughout the body. Adequate water intake (about 8 glasses daily) maintains electrolyte balance and ensures your pulse remains stable within the ideal range.' }
+            ],
+            'ms': [
+                { title: 'Teknik Pernafasan untuk Pengurangan Tekanan', content: 'Pernafasan berhati-hati adalah teknik yang mudah namun berkesan untuk menurunkan tahap kortisol. Cuba tarik nafas dalam-dalam melalui hidung kiraan 4, tahan 4, dan hembus perlahan-lahan melalui mulut kiraan 6. Mengulangi ini selama 5 minit setiap hari membantu mengimbangkan sistem saraf autonomi anda, menurunkan tekanan darah, dan mengekalkan kadar denyutan jantung anda yang stabil.' },
+                { title: '3 Makanan Terbaik untuk Kesihatan Jantung', content: '1. Ikan Berlemak (cth., Salmon): Kaya dengan Omega-3, yang mengurangkan keradangan dan risiko penyakit jantung. 2. Kacang dan Biji-bijian Penuh: Tinggi serat, membantu mengawal kolesterol. 3. Sayuran Hijau: Seperti bayam dan kangkung, mengandungi Vitamin K dan nitrat yang menyokong fungsi vaskular.' },
+                { title: 'Peranan Penting Penghidratan terhadap Nadi', content: 'Dehidrasi ringan pun boleh menyebabkan jantung anda bekerja lebih keras. Jumlah darah yang berkurangan menyebabkan jantung berdegup lebih cepat untuk mengepam darah yang lebih pekat ke seluruh badan. Pengambilan air yang mencukupi (kira-majalah 8 gelas sehari) mengekalkan keseimbangan elektrolit dan memastikan nadi anda kekal stabil dalam julat yang optimum.' }
+            ]
+        };
+
+
+        // Mock history for table and gauge data
+        const historyData = [
+            // Mock data for initial History view (Page 3)
+            { date: '2023-10-26', time: '10:30 AM', heartRate: 72, range: 'Range 2', rangeColor: '#34D399' },
+            { date: '2023-10-26', time: '10:10 AM', heartRate: 72, range: 'Range 1', rangeColor: '#047857' },
+            { date: '2023-10-25', time: '09:15 AM', heartRate: 68, range: 'Range 3', rangeColor: '#FBBF24' },
+            { date: '2023-10-24', time: '14:45 PM', heartRate: 90, range: 'Range 3', rangeColor: '#FBBF24' },
+            { date: '2023-10-24', time: '14:40 PM', heartRate: 90, range: 'Range 3', rangeColor: '#FBBF24' },
+        ];
+        const MAX_HISTORY_POINTS = 30; // Max rows in the history table
+        
+        // Mock Emergency Contacts (Page 2)
+        let contacts = [
+            // Mock contacts with placeholder profiles
+            { id: 1, name: 'Mom', phone: '555-123-4567', profile: 'https://placehold.co/40x40/fbcfe8/831843?text=M' },
+            { id: 2, name: 'David', phone: '555-987-4567', profile: 'https://placehold.co/40x40/bfdbfe/1e40af?text=D' },
+            { id: 3, name: 'David', phone: '555-987-4663', profile: 'https://placehold.co/40x40/bfdbfe/1e40af?text=D' },
+            { id: 4, name: 'Rod New', phone: '555-110-0017', profile: 'https://placehold.co/40x40/d1d5db/4b5563?text=R' },
+        ];
+
+        // --- Translation & Language Core ---
+
+        function T(key) {
+            return translations[currentLang][key] || key;
+        }
+
+        function getRange(hr) {
+            // Find range based on min/max inclusion
+            const rangeObj = HEART_RATE_RANGES.find(r => hr >= r.min && hr <= r.max) || 
+                              HEART_RATE_RANGES.find(r => r.range === 5); // Default to R5 if > max
+
+            // Return the specific status key for the current language
+            // Note: status property is dynamically added/updated here
+            rangeObj.status = rangeObj[`status_${currentLang}`]; 
+            return rangeObj;
+        }
+
+        function renderTranslations() {
+            // 1. Standard translation using data-i18n
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                // Handle complex titles with icons
+                if (key === 'title_call' || key === 'title_history' || key === 'title_range' || key === 'title_setting' || key === 'title_suggestion') {
+                    // Only update text content, assume surrounding icons/emojis are static
+                    const icon = el.textContent.split(' ')[0];
+                    if (icon.length <= 2 && /[\u{1F600}-\u{1F6FF}|\u{2600}-\u{26FF}|\u{2700}-\u{27BF}]/u.test(icon)) {
+                        el.textContent = icon + ' ' + T(key).replace(T(key).split(' ')[0], '').trim();
+                    } else {
+                        el.textContent = T(key);
+                    }
+                } else {
+                    el.textContent = T(key);
+                }
+            });
+
+            // 2. Special case for elements with embedded icons/structure
+            // Home View: Health News Title (Icon handled by surrounding span, text content needs update)
+            const healthNewsEl = document.querySelector('button[data-action="read-news"] p.text-sm.font-semibold.text-green-800');
+            if (healthNewsEl) {
+                 const icon = healthNewsEl.querySelector('span:first-child').textContent.trim();
+                 healthNewsEl.querySelector('span:last-child').textContent = T('health_news');
+            }
+            
+            // 3. Update Modal Title
+            document.getElementById('news-modal-title').textContent = T('health_news');
+
+
+            // 4. Dynamic Status Text
+            updateHeartRateUI(currentHeartRate); 
+            // 5. GPS Status (must be re-rendered to use new language keys)
+            getCurrentLocation();
+        }
+        
+        function setLanguage(langCode) {
+            if (translations[langCode]) {
+                currentLang = langCode;
+                // Re-render all view texts
+                renderTranslations();
+                // Close modal if open
+                closeModal();
+                // Rerender news content if open
+                if (!document.getElementById('news-reader-modal').classList.contains('hidden')) {
+                    showFullNews();
+                }
+            }
+        }
+
+        // --- Message Modal Handlers ---
+
+        function closeModal() {
+            document.getElementById('message-modal').classList.add('hidden');
+            document.getElementById('message-modal').classList.remove('flex');
+            // Re-bind the default 'OK' button handler just in case the language modal changed it
+            document.querySelector('#message-modal button').onclick = closeModal; 
+        }
+
+        function showModal(title, body, isCustom = false) {
+            document.getElementById('modal-title').textContent = title;
+            const modalBodyEl = document.getElementById('modal-body');
+
+            if (isCustom) {
+                modalBodyEl.innerHTML = body;
+                document.querySelector('#message-modal button').classList.add('hidden'); 
+                document.querySelector('#message-modal button').onclick = null; // Clear handler
+            } else {
+                modalBodyEl.textContent = body;
+                document.querySelector('#message-modal button').classList.remove('hidden'); 
+                document.querySelector('#message-modal button').onclick = closeModal; 
+            }
+            
+            document.getElementById('message-modal').classList.remove('hidden');
+            document.getElementById('message-modal').classList.add('flex');
+        }
+
+        // Language Picker Modal
+        function showLanguageModal() {
+            const langModalContent = `
+                <div class="space-y-3">
+                    <button onclick="setLanguage('th')" class="setting-list-item justify-between hover:bg-green-100/50">
+                        <span class="font-medium">${T('lang_th')}</span>
+                        <span class="text-xs text-gray-500">Thai</span>
+                    </button>
+                    <button onclick="setLanguage('en')" class="setting-list-item justify-between hover:bg-green-100/50">
+                        <span class="font-medium">${T('lang_en')}</span>
+                        <span class="text-xs text-gray-500">English</span>
+                    </button>
+                    <button onclick="setLanguage('ms')" class="setting-list-item justify-between hover:bg-green-100/50">
+                        <span class="font-medium">${T('lang_ms')}</span>
+                        <span class="text-xs text-gray-500">Malay</span>
+                    </button>
+                </div>
+            `;
+            
+            showModal(T('lang_modal_title'), langModalContent, true);
+        }
+        
+        // --- News Modal Handlers ---
+        function closeNewsModal() {
+            document.getElementById('news-reader-modal').classList.add('hidden');
+            document.getElementById('news-reader-modal').classList.remove('flex');
+        }
+
+        function showFullNews() {
+            const data = fullNewsData[currentLang] || fullNewsData['th'];
+            const contentEl = document.getElementById('news-modal-content');
+            const titleEl = document.getElementById('news-modal-title');
+
+            titleEl.textContent = T('health_news'); // Use the localized title
+            contentEl.innerHTML = ''; // Clear previous content
+
+            data.forEach((article, index) => {
+                const articleHtml = `
+                    <div class="p-3 bg-white/70 rounded-xl shadow-inner border border-gray-100">
+                        <h4 class="font-bold text-base text-green-700 mb-1">${index + 1}. ${article.title}</h4>
+                        <p class="text-sm text-gray-600">${article.content}</p>
+                    </div>
+                `;
+                contentEl.innerHTML += articleHtml;
+            });
+
+            document.getElementById('news-reader-modal').classList.remove('hidden');
+            document.getElementById('news-reader-modal').classList.add('flex');
+        }
+
+
+        // --- 2. SPA Navigation ---
+        const views = document.querySelectorAll('#views section');
+        const navButtons = document.querySelectorAll('.nav-btn, button[data-nav]');
+
+        function showView(targetId) {
+            
+            if (window.document.startViewTransition) {
+                window.document.startViewTransition(() => {
+                    _showViewLogic(targetId);
+                });
+            } else {
+                _showViewLogic(targetId);
+            }
+            
+            // Re-render certain components only on navigation
+            if (targetId === 'call') renderContactList();
+            if (targetId === 'history') {
+                const searchDate = document.getElementById('date-search').value || new Date().toISOString().substring(0, 10);
+                renderHistoryTable(searchDate);
+            }
+            if (targetId === 'suggestion') fetchAiSuggestions();
+            if (targetId === 'range') getCurrentLocation(); 
+            
+            currentView = targetId;
+        }
+
+        function _showViewLogic(targetId) {
+            views.forEach(view => {
+                if (view.id === 'view-' + targetId) {
+                    view.classList.remove('hidden');
+                    view.classList.add('view-transition');
+                } else {
+                    view.classList.add('hidden');
+                    view.classList.remove('view-transition');
+                }
+            });
+
+            // Update footer navigation active state
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const navTarget = btn.getAttribute('data-nav');
+                if (navTarget) {
+                    btn.classList.toggle('active', navTarget === targetId);
+                    btn.style.color = (navTarget === targetId) ? '#06D6A0' : '#6B7280';
+                    const svg = btn.querySelector('svg');
+                    if (svg) {
+                       svg.style.fill = (navTarget === targetId) ? '#06D6A0' : 'none';
+                       svg.style.stroke = (navTarget === targetId) ? '#06D6A0' : '#6B7280';
+                    }
+                }
+            });
+        }
+
+        navButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = btn.getAttribute('data-nav');
+                if (target) showView(target);
+            });
+        });
+
+        // --- 3. Heart Rate and Status Logic ---
+        function updateHeartRateUI(hr) {
+            const range = getRange(hr);
+            
+            document.getElementById('heart-rate-value').textContent = hr;
+            
+            // Update main home screen status (remove prefix)
+            document.getElementById('heart-status-message').textContent = T('status_normal'); // Placeholder, actual status is set below.
+            document.getElementById('heart-status-message').textContent = range.status.split(': ')[1]; 
+            document.getElementById('current-range-text').textContent = `${T('range_btn').split(' ')[1] || 'Range'} ${range.range}`; // Use localized word for Range, but keep number
+            
+            // NEW: Update Range Text Color on the prominent Home button
+            const rangeTextEl = document.getElementById('current-range-text');
+            if (rangeTextEl) {
+                rangeTextEl.style.color = range.color;
+            }
+
+            // Update Range View status (full status)
+            document.getElementById('range-status').textContent = range.status;
+            document.getElementById('range-status').style.color = range.color;
+            document.getElementById('range-hr-value').textContent = T('range_current_hr') + hr + ' bpm';
+
+            // Update BPM text on home screen
+            document.querySelector('[data-i18n="bpm"]').textContent = T('bpm');
+            
+            // Update status message on Home screen
+            const homeStatusEl = document.getElementById('heart-status-message');
+            if (homeStatusEl) {
+                homeStatusEl.textContent = `${T('status_normal').split(':')[0]}: ${range.status.split(':')[1].trim()}`;
+            }
+
+            // Update Range Gauge
+            updateGauge(hr, range);
+
+            // Trigger Emergency Alert Logic (Page 6)
+            if (range.range === 5 && !isEmergency) {
+                isEmergency = true;
+                handleEmergency(hr);
+            } else if (range.range < 5 && isEmergency) {
+                isEmergency = false;
+            }
+        }
+
+        function handleEmergency(hr) {
+            const range = getRange(hr);
+            const status = range.status;
+
+            showModal(
+                T('emergency_title'),
+                `${status.split(':')[0]}: ${hr} bpm. ${T('emergency_action')}`
+            );
+            // Simulate sending location automatically (as per requirement)
+            setTimeout(() => {
+                sendLocationToContacts(true); // Auto-send
+            }, 5000); 
+        }
+        
+        // --- 4. Mock Data Simulation and History ---
+        function simulateNewReading() {
+            // Simulate random walk around a target HR (e.g., 70-110)
+            const targetHR = 90;
+            const delta = (Math.random() - 0.5) * 6; // Small random change
+            
+            currentHeartRate = Math.round(Math.max(50, Math.min(150, currentHeartRate + delta)));
+
+            // Occasionally inject high or low values for testing ranges
+            if (Math.random() < 0.05) { // 5% chance of critical event
+                currentHeartRate = (Math.random() < 0.5) ? 55 : 130;
+            }
+            
+            const now = new Date();
+            const range = getRange(currentHeartRate);
+
+            // Add to history
+            const newReading = {
+                date: now.toISOString().substring(0, 10),
+                time: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }),
+                heartRate: currentHeartRate,
+                range: `Range ${range.range}`,
+                rangeColor: range.color
+            };
+            
+            historyData.unshift(newReading);
+            if (historyData.length > MAX_HISTORY_POINTS) historyData.pop();
+
+            updateHeartRateUI(currentHeartRate);
+            
+            // Re-render history if we are currently viewing it
+            if (currentView === 'history') {
+                const searchDate = document.getElementById('date-search').value || new Date().toISOString().substring(0, 10);
+                renderHistoryTable(searchDate);
+            }
+        }
+
+        // --- 5. Call View Logic (Page 2) ---
+        function renderContactList() {
+            const listEl = document.getElementById('contact-list');
+            if (!listEl) return;
+            listEl.innerHTML = '';
+
+            contacts.forEach(contact => {
+                const card = document.createElement('div');
+                card.className = 'glass-card p-4 rounded-xl flex items-center justify-between shadow-md active:scale-[0.99] transition-transform';
+                card.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                         <img src="${contact.profile || 'https://placehold.co/40x40/d1d5db/4b5563?text=U'}" alt="${contact.name}" class="w-10 h-10 rounded-full shadow-md">
+                        <div>
+                            <p class="font-bold text-green-900">${contact.name}</p>
+                            <p class="text-sm text-gray-600">${contact.phone}</p>
+                        </div>
+                    </div>
+                    
+                    <a href="tel:${contact.phone.replace(/-/g, '')}" class="p-3 rounded-full bg-green-500/10 text-green-700 hover:bg-green-500/30 active:scale-[0.95] transition-transform shadow-sm">
+                        <!-- Phone call icon SVG -->
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 3.08 2h3a2 2 0 0 1 2 1.72 17.65 17.65 0 0 0 .16 2.5a2 2 0 0 1-1.48 2.3 15.6 15.6 0 0 0 4.25 4.25 2 2 0 0 1 2.3-1.48 17.65 17.65 0 0 0 2.5.16 2 2 0 0 1 1.72 2z"></path></svg>
+                    </a>
+                `;
+                listEl.appendChild(card);
+            });
+            // Mock add contact action
+            document.getElementById('add-contact-btn').onclick = () => {
+                showModal(T('modal_alert'), T('add_contact_desc'));
+            };
+        }
+        translations['th']['add_contact_desc'] = 'ฟังก์ชันนี้จะเปิดฟอร์มเพื่อบันทึกชื่อและเบอร์โทรศัพท์ใหม่ลงในฐานข้อมูล (จำลอง)';
+        translations['en']['add_contact_desc'] = 'This function opens a form to save a new name and phone number to the database (mock).';
+        translations['ms']['add_contact_desc'] = 'Fungsi ini membuka borang untuk menyimpan nama dan nombor telefon baru ke pangkalan data (mock).';
+
+        // --- 6. History View Logic (Page 3) ---
+        function renderHistoryTable(dateFilter) {
+            const listEl = document.getElementById('history-list');
+            if (!listEl) return;
+            
+            const filteredData = historyData.filter(d => d.date === dateFilter).slice(0, 10); // Limit to top 10
+
+            listEl.innerHTML = '';
+            if (filteredData.length === 0) {
+                listEl.innerHTML = `<p class="text-center text-gray-500 mt-10 text-sm">${T('history_no_data')}</p>`;
+                return;
+            }
+
+            filteredData.forEach(item => {
+                const row = document.createElement('div');
+                row.className = 'flex justify-between items-center py-2 px-1 border-b border-white/50';
+                row.innerHTML = `
+                    <span class="w-1/4 text-xs text-gray-700">${item.date}</span>
+                    <span class="w-1/5 text-center font-bold text-sm">${item.heartRate}</span>
+                    <span class="w-1/5 text-center text-xs text-gray-600">${item.time}</span>
+                    <span class="w-1/4 text-right text-xs font-semibold text-white px-2 py-0.5 rounded-full" style="background-color: ${item.rangeColor};">
+                        ${item.range}
+                    </span>
+                `;
+                listEl.appendChild(row);
+            });
+        }
+        translations['th']['history_no_data'] = 'ไม่พบประวัติการวัดค่าในวันที่เลือก';
+        translations['en']['history_no_data'] = 'No history data found for the selected date.';
+        translations['ms']['history_no_data'] = 'Tiada data sejarah dijumpai untuk tarikh yang dipilih.';
+        
+        document.getElementById('date-search').addEventListener('change', (e) => {
+            renderHistoryTable(e.target.value);
+        });
+
+        // --- 7. Range View Logic (Page 6 - Horizontal Bar) ---
+
+        /**
+         * Calculates the horizontal position (in pixels/%) of the indicator on the bar.
+         */
+        function hrToPosition(hr) {
+            const minBPM = 50; 
+            const maxBPM = 150; 
+            const normalizedHR = Math.min(maxBPM, Math.max(minBPM, hr));
+            
+            const normalized = (normalizedHR - minBPM) / (maxBPM - minBPM); 
+            
+            return normalized * 100;
+        }
+
+        function updateGauge(hr, range) {
+            const indicator = document.getElementById('gauge-indicator');
+            const rangeStatus = document.getElementById('range-status');
+            const hrValue = document.getElementById('range-hr-value');
+
+            const position = hrToPosition(hr); 
+            
+            if (indicator) {
+                // The indicator size (w-4 = 16px) needs to be offset by half its width (8px) 
+                indicator.style.left = `calc(${position}% - 8px)`; 
+                indicator.style.backgroundColor = range.color; 
+            }
+
+            rangeStatus.textContent = range.status;
+            rangeStatus.style.color = range.color;
+            hrValue.textContent = T('range_current_hr') + hr + ' bpm';
+        }
+
+        // --- 8. GPS and Emergency Logic ---
+        function getCurrentLocation() {
+            const gpsStatusEl = document.getElementById('gps-status');
+            
+            // Set Loading State (Localized)
+            gpsStatusEl.innerHTML = `<svg class="w-5 h-5 text-yellow-500 flex-shrink-0 animate-pulse" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s-1.5-3.5-3.5-6.5c-2-3 0-5 3.5-5s5.5 2 3.5 5c-2 3 1.5 6.5 3.5 6.5"></path><circle cx="12" cy="10.5" r="3"></circle></svg><span class="font-medium text-gray-600">${T('gps_searching')}</span>`;
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((position) => {
+                    const lat = position.coords.latitude.toFixed(4);
+                    const lon = position.coords.longitude.toFixed(4);
+                    // Success state
+                    gpsStatusEl.innerHTML = `<svg class="w-5 h-5 text-green-600 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s-1.5-3.5-3.5-6.5c-2-3 0-5 3.5-5s5.5 2 3.5 5c-2 3 1.5 6.5 3.5 6.5"></path><circle cx="12" cy="10.5" r="3"></circle></svg><span class="font-medium text-green-700">Lat: ${lat}, Lon: ${lon}</span>`;
+                    return { lat, lon };
+                }, (error) => {
+                    // Error state
+                    gpsStatusEl.innerHTML = `<svg class="w-5 h-5 text-red-500 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg><span class="font-medium text-red-500">${T('gps_error_perm')}</span>`;
+                    return null;
+                });
+            } else {
+                // Not supported state
+                gpsStatusEl.innerHTML = `<svg class="w-5 h-5 text-red-500 flex-shrink-0" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg><span class="font-medium text-red-500">${T('gps_error_notsup')}</span>`;
+                return null;
+            }
+        }
+        
+        function sendLocationToContacts(isAuto = false) {
+            getCurrentLocation(); // Attempt to update location first
+            const status = isAuto ? T('auto_emergency') : T('manual_send');
+
+            setTimeout(() => { // Simulate sending delay
+                const gpsSpanEl = document.getElementById('gps-status').querySelector('span');
+                const locationText = gpsSpanEl ? gpsSpanEl.textContent : '';
+                let message;
+                
+                if (locationText.includes('Lat:')) {
+                    message = `${T('send_success_msg')} ${locationText} ${T('to_contacts')} ${contacts.length} ${T('contacts_count')} (${status}!)`;
+                    showModal(T('send_success_title'), message);
+                } else {
+                    message = `${T('send_fail_msg')} ${locationText}. ${T('check_gps_perm')}.`;
+                    showModal(T('send_fail_title'), message);
+                }
+            }, 1000);
+        }
+
+        document.getElementById('send-location-btn').addEventListener('click', () => sendLocationToContacts(false));
+
+
+        // --- 9. Suggestion View (Page 5 - AI Mock) ---
+        async function fetchAiSuggestions() {
+            document.getElementById('suggestion-loading').classList.remove('hidden');
+            document.getElementById('suggestion-content').classList.add('hidden');
+            
+            await new Promise(resolve => setTimeout(resolve, 500)); // Simulate API delay
+            
+            document.getElementById('suggestion-loading').classList.add('hidden');
+            document.getElementById('suggestion-content').classList.remove('hidden');
+        }
+
+        // --- 10. Initialization and Event Binding ---
+        window.onload = function() {
+            // Set default date for history view
+            document.getElementById('date-search').value = new Date().toISOString().substring(0, 10);
+            
+            // Initial translation and UI setup
+            renderTranslations(); // Must be called before simulateNewReading
+            simulateNewReading(); 
+            
+            // Start real-time updates (every 2 seconds)
+            setInterval(simulateNewReading, 2000);
+            
+            // Clock update (Start with initial mock value, then update every minute)
+            document.getElementById('current-time').textContent = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+            
+            // Re-render clock every minute
+            setInterval(() => {
+                document.getElementById('current-time').textContent = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true });
+            }, 60000);
+
+            // Bind Setting Buttons and News Button
+            document.querySelectorAll('button[data-action]').forEach(btn => {
+                const action = btn.getAttribute('data-action');
+                
+                if (action === 'language') {
+                    btn.addEventListener('click', showLanguageModal);
+                } else if (action === 'read-news') {
+                    btn.addEventListener('click', showFullNews);
+                } else if (action === 'logout') {
+                     document.getElementById('logout-btn').addEventListener('click', () => {
+                        showModal(T('modal_alert'), T('modal_logout_success'));
+                        showView('home');
+                    });
+                } else {
+                    // General setting buttons
+                    btn.addEventListener('click', () => {
+                        showModal(T('modal_alert'), T('modal_setting_action') + T(`setting_${action}`));
+                    });
+                }
+            });
+
+            // Initial view setup
+            showView('home');
+        };
+    </script>
+</body>
+</html>
